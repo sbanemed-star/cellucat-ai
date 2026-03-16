@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#020b07"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="CelluCat AI"/>
+<meta name="description" content="Expert AI for cellulose-based hybrid catalysts"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon.svg"/>
+<title>CelluCat AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--mc:#10b981}
+body{
+  height:100dvh;display:flex;flex-direction:column;
+  background:linear-gradient(160deg,#020b07 0%,#061a10 50%,#070d1a 100%);
+  font-family:'Segoe UI',system-ui,sans-serif;color:#f0fdf4;
+  overflow:hidden;overscroll-behavior:none;
+}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes shimmer{0%{background-position:-200% center}100%{background-position:200% center}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+/* HEADER */
+#header{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  padding-top:max(10px, env(safe-area-inset-top));
+  border-bottom:1px solid rgba(255,255,255,.07);
+  background:rgba(0,0,0,.55);backdrop-filter:blur(20px);
+  flex-shrink:0;z-index:20;
+}
+#logo{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#064e3b,#0d9488);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;box-shadow:0 0 16px rgba(13,148,136,.5);
+  animation:float 3s ease-in-out infinite;flex-shrink:0;
+}
+#title-wrap{flex:1;min-width:0}
+#title{
+  font-weight:800;font-size:15px;
+  background:linear-gradient(90deg,#4ade80,#22d3ee,#4ade80);
+  background-size:200% auto;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:shimmer 3s linear infinite;
+}
+#subtitle{font-size:9px;color:rgba(255,255,255,.38);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#status{display:flex;align-items:center;gap:4px;flex-shrink:0}
+#dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite;box-shadow:0 0 6px #4ade80}
+#status-text{font-size:10px;color:#4ade80;font-weight:700}
+#menu-btn{
+  width:34px;height:34px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.12);border-radius:8px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;color:#9ca3af;
+}
+
+/* MODULE TABS */
+#modules{
+  display:flex;gap:5px;padding:7px 12px 5px;overflow-x:auto;
+  background:rgba(0,0,0,.25);border-bottom:1px solid rgba(255,255,255,.05);
+  flex-shrink:0;scrollbar-width:none;-ms-overflow-style:none;
+}
+#modules::-webkit-scrollbar{display:none}
+.mod{
+  display:flex;align-items:center;gap:5px;padding:6px 11px;
+  border-radius:20px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.04);cursor:pointer;
+  white-space:nowrap;transition:all .22s;flex-shrink:0;
+  font-size:11px;font-weight:600;color:#9ca3af;
+}
+.mod.active{
+  color:var(--mc);border-color:var(--mc);
+  background:color-mix(in srgb,var(--mc) 14%,transparent);
+  box-shadow:0 0 10px color-mix(in srgb,var(--mc) 28%,transparent);
+}
+
+/* BODY */
+#body{flex:1;display:flex;overflow:hidden;position:relative}
+
+/* SIDEBAR OVERLAY */
+#sidebar-overlay{
+  display:none;position:absolute;inset:0;
+  background:rgba(0,0,0,.6);z-index:30;
+}
+#sidebar-overlay.open{display:block}
+#sidebar{
+  position:absolute;left:0;top:0;bottom:0;width:240px;
+  background:linear-gradient(160deg,#020b07,#061a10);
+  border-right:1px solid rgba(255,255,255,.08);
+  z-index:31;overflow-y:auto;padding:10px 8px;
+  transform:translateX(-100%);transition:transform .3s ease;
+}
+#sidebar.open{transform:translateX(0)}
+.sb-section-title{
+  font-size:9px;font-weight:700;color:var(--mc);
+  letter-spacing:1.2px;padding:0 6px 8px;text-transform:uppercase;
+}
+.qbtn{
+  width:100%;text-align:left;padding:8px 9px;margin-bottom:3px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  border-radius:8px;cursor:pointer;color:#d1fae5;
+  font-size:11px;line-height:1.45;
+  display:flex;align-items:flex-start;gap:5px;
+  transition:all .15s;
+}
+.qbtn:active{background:rgba(255,255,255,.1);transform:scale(.98)}
+.qbtn .arr{color:var(--mc);flex-shrink:0;margin-top:1px}
+.sb-box{
+  margin-top:10px;padding:9px;
+  background:rgba(255,255,255,.03);
+  border-radius:8px;border:1px solid rgba(255,255,255,.06);
+}
+.sb-box-title{font-size:9px;color:rgba(255,255,255,.38);margin-bottom:6px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.metal-row{display:flex;gap:5px;margin-bottom:5px;align-items:flex-start}
+.metal-name{font-size:10px;font-weight:700;color:#e2e8f0}
+.metal-rxn{font-size:9px;color:rgba(255,255,255,.33)}
+.rxn-item{
+  font-size:10px;color:#a7f3d0;margin-bottom:3px;
+  padding-left:6px;
+  border-left:2px solid color-mix(in srgb,var(--mc) 40%,transparent);
+}
+
+/* CHAT AREA */
+#chat{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#messages{
+  flex:1;overflow-y:auto;padding:14px 12px 6px;
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+}
+#messages::-webkit-scrollbar{width:2px}
+#messages::-webkit-scrollbar-thumb{background:rgba(16,185,129,.25);border-radius:2px}
+
+.msg-wrap{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start;animation:fadeUp .28s ease}
+.msg-wrap.user{flex-direction:row-reverse}
+.avatar{
+  width:32px;height:32px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:15px;
+}
+.avatar.bot{background:linear-gradient(135deg,#064e3b,#065f46);box-shadow:0 0 10px rgba(6,78,59,.5)}
+.avatar.user{background:linear-gradient(135deg,#6366f1,#8b5cf6);box-shadow:0 0 10px rgba(99,102,241,.4)}
+.bubble{
+  max-width:78%;padding:11px 13px;
+  border-radius:4px 14px 14px 14px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);
+}
+.msg-wrap.user .bubble{
+  border-radius:14px 4px 14px 14px;
+  background:rgba(99,102,241,.11);
+  border-color:rgba(99,102,241,.26);
+}
+.bubble pre{
+  margin:0;font-family:inherit;font-size:12.5px;line-height:1.75;
+  white-space:pre-wrap;word-break:break-word;color:#d1fae5;
+}
+.msg-wrap.user .bubble pre{color:#e0e7ff}
+.msg-time{font-size:9px;color:rgba(255,255,255,.22);margin-top:5px;text-align:right}
+.msg-wrap.user .msg-time{text-align:left}
+
+/* TYPING INDICATOR */
+#typing{display:none;gap:8px;align-items:center;margin-bottom:14px;padding:0 12px}
+#typing.show{display:flex}
+.typing-bubble{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);
+  border-radius:4px 14px 14px 14px;padding:11px 14px;
+  display:flex;gap:5px;align-items:center;
+}
+.dot-anim{width:6px;height:6px;border-radius:50%;background:#10b981;animation:bounce 1.3s infinite}
+
+/* INPUT BAR */
+#input-area{
+  padding:8px 12px;
+  padding-bottom:max(12px, env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.06);
+  background:rgba(0,0,0,.5);backdrop-filter:blur(20px);
+  flex-shrink:0;
+}
+#mod-indicator{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+#mod-dot{width:5px;height:5px;border-radius:50%;background:var(--mc);box-shadow:0 0 4px var(--mc)}
+#mod-indicator span{font-size:9.5px;color:rgba(255,255,255,.3)}
+#mod-indicator b{color:var(--mc);font-weight:700}
+#input-row{
+  display:flex;gap:7px;align-items:flex-end;
+  background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;padding:6px 6px 6px 12px;
+  transition:border-color .22s;
+}
+#input-row.active{border-color:color-mix(in srgb,var(--mc) 50%,transparent)}
+#textarea{
+  flex:1;background:transparent;border:none;
+  color:#f0fdf4;font-size:14px;resize:none;
+  line-height:1.6;max-height:100px;overflow-y:auto;
+  padding:2px 0;font-family:inherit;outline:none;
+}
+#textarea::placeholder{color:rgba(255,255,255,.3)}
+#send-btn{
+  width:38px;height:38px;border-radius:10px;border:none;
+  background:rgba(255,255,255,.07);cursor:not-allowed;
+  display:flex;align-items:center;justify-content:center;
+  font-size:17px;transition:all .2s;flex-shrink:0;
+}
+#send-btn.ready{
+  background:linear-gradient(135deg,var(--mc),color-mix(in srgb,var(--mc) 70%,#0d9488));
+  cursor:pointer;
+  box-shadow:0 0 12px color-mix(in srgb,var(--mc) 40%,transparent);
+}
+#send-btn.ready:active{transform:scale(.93)}
+#footer{text-align:center;font-size:9px;color:rgba(255,255,255,.14);margin-top:5px}
+
+/* API MODAL */
+#api-modal{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.9);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;padding:20px;
+}
+.modal-box{
+  background:linear-gradient(135deg,#061a10,#0a1628);
+  border:1px solid rgba(74,222,128,.3);
+  border-radius:18px;padding:24px;
+  width:100%;max-width:340px;
+}
+.modal-box h2{font-size:18px;color:#4ade80;margin-bottom:6px;font-weight:800}
+.modal-box .logo-big{font-size:36px;margin-bottom:10px;display:block;text-align:center;animation:float 3s ease-in-out infinite}
+.modal-box p{font-size:12px;color:rgba(255,255,255,.6);margin-bottom:16px;line-height:1.65}
+#api-input{
+  width:100%;padding:11px 13px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.15);
+  border-radius:10px;color:#f0fdf4;
+  font-size:12px;margin-bottom:8px;
+  outline:none;font-family:monospace;
+  transition:border-color .2s;
+}
+#api-input:focus{border-color:rgba(74,222,128,.5)}
+.api-steps{
+  font-size:10px;color:rgba(255,255,255,.4);
+  margin-bottom:14px;line-height:1.8;
+  background:rgba(255,255,255,.03);
+  border-radius:8px;padding:10px;
+  border:1px solid rgba(255,255,255,.06);
+}
+.api-steps b{color:#4ade80}
+#api-submit{
+  width:100%;padding:12px;
+  background:linear-gradient(135deg,#15803d,#0f766e);
+  border:none;border-radius:10px;
+  color:#fff;font-size:14px;font-weight:700;
+  cursor:pointer;transition:filter .2s;
+  letter-spacing:.3px;
+}
+#api-submit:active{filter:brightness(.9)}
+
+/* INSTALL BANNER */
+#install-banner{
+  display:none;
+  background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(6,182,212,.1));
+  border-bottom:1px solid rgba(16,185,129,.2);
+  padding:8px 14px;align-items:center;gap:8px;flex-shrink:0;
+}
+#install-banner.show{display:flex}
+#install-banner span{font-size:11px;color:#d1fae5;flex:1}
+#install-btn{
+  padding:5px 12px;background:linear-gradient(135deg,#15803d,#0f766e);
+  border:none;border-radius:8px;color:#fff;font-size:11px;
+  font-weight:700;cursor:pointer;white-space:nowrap;
+}
+#dismiss-btn{background:none;border:none;color:rgba(255,255,255,.4);font-size:16px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- API MODAL -->
+<div id="api-modal">
+  <div class="modal-box">
+    <span class="logo-big">🌿</span>
+    <h2 style="text-align:center">CelluCat AI</h2>
+    <p style="text-align:center;margin-bottom:20px">Expert AI for Cellulose-Based Hybrid Catalysts<br><small style="color:rgba(255,255,255,.35)">Knoevenagel · Suzuki · Fenton · Photocatalysis · ORR</small></p>
+    <input id="api-input" type="password" placeholder="Paste your API key: sk-ant-api03-..."/>
+    <div class="api-steps">
+      <b>How to get your FREE API key:</b><br>
+      1. Go to <b>console.anthropic.com</b><br>
+      2. Sign up (free account)<br>
+      3. Click <b>API Keys</b> → <b>Create Key</b><br>
+      4. Copy & paste it above
+    </div>
+    <button id="api-submit" onclick="startApp()">🚀 Launch CelluCat AI</button>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div id="install-banner">
+  <span>📲 Add CelluCat AI to your home screen!</span>
+  <button id="install-btn" onclick="installApp()">Install</button>
+  <button id="dismiss-btn" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="logo">🌿</div>
+  <div id="title-wrap">
+    <div id="title">CelluCat AI</div>
+    <div id="subtitle">Cellulose Hybrid Catalysts · All Metals · All Reactions</div>
+  </div>
+  <div id="status"><div id="dot"></div><span id="status-text">Expert AI</span></div>
+  <div id="menu-btn" onclick="toggleSidebar()">☰</div>
+</div>
+
+<!-- MODULES -->
+<div id="modules"></div>
+
+<!-- BODY -->
+<div id="body">
+  <!-- Sidebar overlay -->
+  <div id="sidebar-overlay" onclick="closeSidebar()"></div>
+  <!-- Sidebar -->
+  <div id="sidebar"></div>
+  <!-- Chat -->
+  <div id="chat">
+    <div id="messages">
+      <div class="msg-wrap">
+        <div class="avatar bot">🌿</div>
+        <div class="bubble">
+          <pre id="welcome-msg">Welcome! I'm CelluCat AI 🌿⚗️
+
+Your expert AI for cellulose hybrid catalysts.
+
+I cover the entire field:
+• 🌱 Cellulose structure & nanocelluloses (CNC, CNF)
+• 🔧 Pretreatments & functionalization routes
+• ⚛️  All metals: Cu, Pd, Au, Fe, Ni, Ti, Zn...
+• ⚗️  All reactions: Knoevenagel, Suzuki, Heck,
+     Fenton, photocatalysis, ORR, HER, A3...
+• 📡 FTIR, XRD, XPS, BET, TEM, TGA, ICP
+• 📐 TON, TOF, CrI, DS, kinetics, E-factor
+• ✍️  Scientific writing & bibliography
+
+Select a module above or ask directly! 🎓</pre>
+          <div class="msg-time" id="welcome-time"></div>
+        </div>
+      </div>
+    </div>
+    <div id="typing">
+      <div class="avatar bot">🌿</div>
+      <div class="typing-bubble">
+        <div class="dot-anim" style="animation-delay:0s"></div>
+        <div class="dot-anim" style="animation-delay:.22s"></div>
+        <div class="dot-anim" style="animation-delay:.44s"></div>
+      </div>
+    </div>
+    <div id="input-area">
+      <div id="mod-indicator">
+        <div id="mod-dot"></div>
+        <span>Module: <b id="mod-name">Synthesis</b> · Ask anything about cellulose catalysts</span>
+      </div>
+      <div id="input-row">
+        <textarea id="textarea" rows="1" placeholder="Ask about synthesis, catalysis, characterization..."></textarea>
+        <button id="send-btn" onclick="sendMsg()">🚀</button>
+      </div>
+      <div id="footer">CelluCat AI · Cellulose Hybrid Catalysts Expert · 🇬🇧 English</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ────────────────────────────────────────────────
+const MODULES = [
+  {id:"synth",  icon:"🧪", label:"Synthesis",       color:"#10b981"},
+  {id:"char",   icon:"📡", label:"Characterization", color:"#3b82f6"},
+  {id:"catal",  icon:"⚗️", label:"Catalysis",        color:"#f59e0b"},
+  {id:"calc",   icon:"📐", label:"Calculations",     color:"#8b5cf6"},
+  {id:"write",  icon:"✍️", label:"Writing",          color:"#ec4899"},
+  {id:"biblio", icon:"📚", label:"Bibliography",     color:"#06b6d4"},
+];
+const QUICK={
+  synth:["Step-by-step synthesis of Cell–CSA–Cu","How to graft CSA onto cellulose?","Cu nanoparticles on TEMPO-oxidized cellulose","Synthesis of dialdehyde cellulose (DAC)","Best functionalization route for Cu²⁺"],
+  char:["Interpret FTIR bands of Cell–SO₃H–Cu","Analyze the Cu 2p XPS spectrum","Calculate crystallinity index (CrI) from XRD","What to look for in BET analysis?","TGA analysis of my catalyst"],
+  catal:["Optimal Knoevenagel: benzaldehyde + malononitrile","Cooperative mechanism CSA + Cu","How to test catalyst recyclability?","Substrate scope for Knoevenagel","Hot filtration test for Cu leaching"],
+  calc:["Calculate TON and TOF for my Cu catalyst","Degree of substitution (DS) by elemental analysis","Calculate bandgap using Tauc plot","Reaction kinetics: order and rate constant","Calculate E-factor for green chemistry"],
+  write:["Introduction for Cell–CSA–Cu/Knoevenagel article","Structure of a heterogeneous catalyst paper","Write the Materials & Methods section","Discussion of recyclability results","Respond to a reviewer about characterization"],
+  biblio:["Key references on functionalized cellulose catalysts","Recent reviews on Cu/cellulose catalysts","Landmark Knoevenagel heterogeneous papers","Lewis–Brønsted acid synergy references","Best journals for cellulose catalysis"],
+};
+const METALS=[["⚡","Cu","Knoevenagel, A3, Ullmann"],["💎","Pd","Suzuki, Heck, Sonogashira"],["✨","Au","Selective oxidation"],["🔴","Fe₃O₄","Fenton, magnetic"],["🔵","Ni","Hydrogenation"],["🌀","TiO₂","Photocatalysis"],["🟢","ZnO","Photocatalysis, Lewis"]];
+const REACTIONS=["Knoevenagel condensation","Suzuki–Miyaura coupling","Heck–Mizoroki reaction","Mannich / Michael addition","Fenton / Photo-Fenton","ORR / HER electrocatalysis","Biodiesel / HMF / Levulinate","A3 reaction","CuAAC click chemistry","Biginelli multicomponent"];
+const SYSTEM=`You are CelluCat AI — expert in ALL cellulose-based hybrid catalysts.
+DEFAULT: English. If user writes French → respond French.
+EXPERTISE: Cellulose structure (CrI,DP,CNC,CNF,BC), pretreatments (ball milling,steam explosion,ILs,DES), functionalization (TEMPO,periodate/DAC,sulfonation/CSA,amination,phosphorylation,NHC,TiO₂/ZnO/Fe₃O₄/g-C₃N₄/MOFs).
+METALS: Cu(Knoevenagel,A3,Ullmann,CuAAC), Pd(Suzuki,Heck,Sonogashira), Au(oxidation), Fe/Fe₃O₄(Fenton,magnetic), Ni(hydrogenation), TiO₂/ZnO(photocatalysis), Co(OER/ORR), bimetallic.
+REACTIONS: Knoevenagel,Mannich,Michael,Aldol,Suzuki,Heck,Sonogashira,Ullmann,esterification,HMF,levulinate,Fenton,ORR,HER,CO₂reduction,A3,Biginelli,CuAAC.
+CSA: pKa≈-1.2, Brønsted acid, synergy with Cu²⁺(Lewis) → cooperative catalysis.
+CHARACTERIZATION: FTIR(SO₃H:1040/1180,Cu-O:420-550cm⁻¹),XPS(Cu2p:Cu⁰932.6,Cu⁺932.5,Cu²⁺934.5eV),XRD(CrI Segal),BET/BJH,TEM/SEM/EDX,TGA,ICP-OES,NH₃/CO₂-TPD,¹³C-NMR.
+CALC: TON=n(prod)/n(metal),TOF=TON/t,Conv%=[(n₀-nf)/n₀]×100,CrI=(I₂₀₂-I₁₈₀)/I₂₀₂×100,DS,Tauc bandgap,Arrhenius,E-factor.
+RULES: Precise,scientific,step-by-step,ASCII diagrams for mechanisms,show formulas,cite refs(Author,Journal,Year,Vol,Pages).`;
+
+// ─── STATE ───────────────────────────────────────────────
+let activeModule="synth", history=[], apiKey="", loading=false;
+let deferredPrompt=null;
+
+// ─── INIT ────────────────────────────────────────────────
+document.getElementById("welcome-time").textContent=now();
+document.documentElement.style.setProperty("--mc","#10b981");
+
+// PWA install prompt
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault(); deferredPrompt=e;
+  document.getElementById("install-banner").classList.add("show");
+});
+window.addEventListener("appinstalled",()=>{
+  document.getElementById("install-banner").classList.remove("show");
+});
+
+// ─── FUNCTIONS ───────────────────────────────────────────
+function now(){return new Date().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"})}
+
+function startApp(){
+  const k=document.getElementById("api-input").value.trim();
+  if(!k.startsWith("sk-")){alert("Please enter a valid Anthropic API key (starts with sk-ant-)");return;}
+  apiKey=k;
+  localStorage.setItem("cellucat_key",k);
+  document.getElementById("api-modal").style.display="none";
+  buildModules(); buildSidebar();
+}
+
+// Try to restore saved key
+window.addEventListener("load",()=>{
+  const saved=localStorage.getItem("cellucat_key");
+  if(saved&&saved.startsWith("sk-")){
+    apiKey=saved;
+    document.getElementById("api-modal").style.display="none";
+    buildModules(); buildSidebar();
+  }
+});
+
+function installApp(){
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(()=>{deferredPrompt=null;document.getElementById("install-banner").classList.remove("show");});}
+  else{alert("To install:\n📱 iPhone: Safari → Share → Add to Home Screen\n📱 Android: Chrome menu → Add to Home Screen");}
+}
+function dismissInstall(){document.getElementById("install-banner").classList.remove("show")}
+
+function buildModules(){
+  const c=document.getElementById("modules");c.innerHTML="";
+  MODULES.forEach(m=>{
+    const b=document.createElement("button");
+    b.className="mod"+(m.id===activeModule?" active":"");
+    b.style.setProperty("--mc",m.color);
+    b.innerHTML=`${m.icon} ${m.label}`;
+    b.onclick=()=>setModule(m.id);
+    c.appendChild(b);
+  });
+}
+
+function setModule(id){
+  activeModule=id;
+  const m=MODULES.find(x=>x.id===id);
+  document.documentElement.style.setProperty("--mc",m.color);
+  document.getElementById("mod-name").textContent=m.label;
+  document.getElementById("textarea").placeholder=`Ask about ${m.label.toLowerCase()}...`;
+  buildModules(); buildSidebar(); closeSidebar();
+}
+
+function buildSidebar(){
+  const m=MODULES.find(x=>x.id===activeModule);
+  let h=`<div class="sb-section-title">Quick Questions</div>`;
+  (QUICK[activeModule]||[]).forEach(q=>{
+    h+=`<button class="qbtn" onclick="sendQuick(this)"><span class="arr">›</span><span>${q}</span></button>`;
+  });
+  h+=`<div class="sb-box"><div class="sb-box-title">Metals Covered</div>
+  ${METALS.map(([i,n,r])=>`<div class="metal-row"><span style="font-size:11px">${i}</span><div><div class="metal-name">${n}</div><div class="metal-rxn">${r}</div></div></div>`).join("")}
+  </div><div class="sb-box" style="margin-top:8px"><div class="sb-box-title">Reactions</div>
+  ${REACTIONS.map(r=>`<div class="rxn-item">${r}</div>`).join("")}
+  </div>`;
+  document.getElementById("sidebar").innerHTML=h;
+}
+
+function toggleSidebar(){
+  const sb=document.getElementById("sidebar");
+  const ov=document.getElementById("sidebar-overlay");
+  const open=sb.classList.contains("open");
+  if(open){sb.classList.remove("open");ov.classList.remove("open");}
+  else{sb.classList.add("open");ov.classList.add("open");}
+}
+function closeSidebar(){
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-overlay").classList.remove("open");
+}
+
+function sendQuick(btn){
+  sendText(btn.querySelector("span:last-child").textContent);
+  closeSidebar();
+}
+
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+function appendMsg(role,content){
+  const msgs=document.getElementById("messages");
+  const w=document.createElement("div");
+  w.className="msg-wrap"+(role==="user"?" user":"");
+  w.innerHTML=`<div class="avatar ${role==="user"?"user":"bot"}">${role==="user"?"👨‍🔬":"🌿"}</div>
+  <div class="bubble"><pre>${esc(content)}</pre><div class="msg-time">${now()}</div></div>`;
+  msgs.appendChild(w);
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+function setTyping(v){
+  const t=document.getElementById("typing");
+  t.classList.toggle("show",v);
+  document.getElementById("send-btn").textContent=v?"⏳":"🚀";
+  if(v)document.getElementById("messages").scrollTop=99999;
+}
+
+async function sendText(text){
+  if(!text.trim()||loading)return;
+  appendMsg("user",text);
+  setTyping(true);loading=true;
+  const nh=[...history,{role:"user",content:text}];
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:SYSTEM,messages:nh})
+    });
+    const data=await res.json();
+    if(data.error)throw new Error(data.error.message);
+    const reply=data.content?.map(b=>b.text||"").join("")||"Response error.";
+    history=[...nh,{role:"assistant",content:reply}];
+    appendMsg("assistant",reply);
+  }catch(e){
+    appendMsg("assistant","⚠️ Error: "+(e.message||"Connection failed. Check your API key and internet."));
+  }
+  setTyping(false);loading=false;
+}
+
+function sendMsg(){
+  const ta=document.getElementById("textarea");
+  const t=ta.value.trim();
+  ta.value="";ta.style.height="auto";
+  updateBtn("");sendText(t);
+}
+
+function updateBtn(v){
+  const b=document.getElementById("send-btn");
+  const r=document.getElementById("input-row");
+  const ok=v.trim()&&!loading;
+  b.classList.toggle("ready",ok);
+  r.classList.toggle("active",ok);
+}
+
+const ta=document.getElementById("textarea");
+ta.addEventListener("input",function(){
+  this.style.height="auto";
+  this.style.height=Math.min(this.scrollHeight,100)+"px";
+  updateBtn(this.value);
+});
+ta.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(this.value.trim()&&!loading)sendMsg();}
+});
+</script>
+
+<!-- SERVICE WORKER REGISTRATION -->
+<script>
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
